@@ -1,0 +1,33 @@
+# secrets & data — never commit
+.env
+.env.*
+!.env.example
+secrets/
+data/
+backups/
+*.xlsx
+*.xls
+*.csv
+!backend/tests/fixtures/**/*.xlsx
+!backend/tests/fixtures/**/*.csv
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# misc
+.DS_Store
+.idea/
+.vscode/

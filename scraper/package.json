@@ -1,0 +1,12 @@
+{
+  "name": "family-hub-scraper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Internal-only card-site scraper service (phase 1 adds israeli-bank-scrapers).",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" }
+}
