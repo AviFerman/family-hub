@@ -5,7 +5,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
-RUN useradd --uid 10001 --create-home app && chown -R app /app
+RUN useradd --uid 10001 --create-home app && chown -R app /app \
+    && mkdir -p /data/uploads && chown app /data/uploads && chmod 700 /data/uploads
 USER app
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000

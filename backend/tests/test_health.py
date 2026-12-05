@@ -23,4 +23,4 @@ def test_health_degraded(monkeypatch) -> None:
     monkeypatch.setattr(main, "_check_db", ok)
     monkeypatch.setattr(main, "_check_redis", down)
     body = TestClient(main.app).get("/health").json()
-    assert body == {"status": "degraded", "db": True, "redis": False, "version": "0.1.0"}
+    assert body == {"status": "degraded", "db": True, "redis": False, "version": "0.2.0"}

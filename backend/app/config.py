@@ -25,6 +25,25 @@ class Settings(BaseSettings):
 
     otp_blocked_senders: list[str] = Field(default_factory=list)
 
+    # Passkey login. RP ID = the host name the dashboard is opened on (e.g. aviserver.<tailnet>.ts.net,
+    # served over HTTPS by `tailscale serve`); origin = the full URL. SETUP_TOKEN gates the one-time
+    # owner registration.
+    webauthn_rp_id: str = "localhost"
+    webauthn_rp_name: str = "Family Hub"
+    webauthn_origin: str = "http://localhost:8510"
+    setup_token: SecretStr | None = None
+    session_days: int = 30
+
+    # Uploaded bank / card files wait here (outside any web root) until the worker parses and deletes them.
+    upload_dir: str = "/data/uploads"
+    upload_max_bytes: int = 10 * 1024 * 1024
+
+    scraper_url: str = "http://scraper:3100"
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.webauthn_origin.startswith("https://")
+
 
 # USD per 1M tokens: (input, output, cache_read, cache_write_5m). Keep in sync with docs/AGENTS.md.
 MODEL_PRICES_USD: dict[str, tuple[float, float, float, float]] = {

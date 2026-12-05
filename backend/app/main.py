@@ -1,13 +1,16 @@
-"""FastAPI application. Phase 0: health endpoint only."""
+"""FastAPI application."""
 
 from fastapi import FastAPI
 from redis.asyncio import Redis
 from sqlalchemy import text
 
+from app.api import auth, uploads
 from app.config import get_settings
 from app.db import engine
 
-app = FastAPI(title="Family Hub API", version="0.1.0")
+app = FastAPI(title="Family Hub API", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(auth.router)
+app.include_router(uploads.router)
 
 
 async def _check_db() -> bool:
