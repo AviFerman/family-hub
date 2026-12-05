@@ -79,11 +79,14 @@ def test_credentials_validation() -> None:
 
 
 async def test_credentials_are_encrypted(db, user, master_key) -> None:
-    await credentials.save(db, user.id, "isracard", ISRACARD)
+    # "!" and "#" are outside the base64 alphabet, so the password can't appear in a token by chance.
+    creds = {**ISRACARD, "password": "S3cr3t!Pass#word"}
+    await credentials.save(db, user.id, "isracard", creds)
     await db.commit()
     blob = await db.scalar(select(SecretVault.ciphertext))
-    assert b"000000018" not in blob and b"pw" not in blob
-    assert await credentials.load(db, user.id, "isracard") == ISRACARD
+    assert blob.startswith(b"gAAAAA")  # Fernet token
+    assert b"S3cr3t!Pass#word" not in blob and b"Pass#" not in blob
+    assert await credentials.load(db, user.id, "isracard") == creds
     await credentials.save(db, user.id, "isracard", {**ISRACARD, "password": "new"})
     assert (await credentials.load(db, user.id, "isracard"))["password"] == "new"
     await credentials.remove(db, user.id, "isracard")
