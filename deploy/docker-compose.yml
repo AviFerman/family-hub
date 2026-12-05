@@ -13,6 +13,14 @@ x-backend-env: &backend-env
   MASTER_KEY: ${MASTER_KEY:-}
   HEALTH_KEY: ${HEALTH_KEY:-}
   SCRAPER_URL: http://scraper:3100
+  UPLOAD_DIR: /data/uploads
+  SETUP_TOKEN: ${SETUP_TOKEN:-}
+  WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+  WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-http://localhost:8510}
+  WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+  WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+  WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+  WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
 
 services:
   postgres:
@@ -46,6 +54,8 @@ services:
     build: ../backend
     restart: unless-stopped
     environment: *backend-env
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -62,6 +72,8 @@ services:
     restart: unless-stopped
     command: ["arq", "app.jobs.worker.WorkerSettings"]
     environment: *backend-env
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       api: { condition: service_started }
       redis: { condition: service_healthy }
@@ -84,3 +96,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  uploads:

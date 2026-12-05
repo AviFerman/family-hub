@@ -29,5 +29,5 @@ export const NAV: NavItem[] = [
   { href: "/providers", label: "ספקים וחשבונות", icon: Lightbulb, phase: 5 },
   { href: "/jobs", label: "חיפוש עבודה", icon: Briefcase, phase: 6 },
   { href: "/health", label: "בריאות", icon: HeartPulse, phase: 7 },
-  { href: "/settings", label: "הגדרות", icon: Settings, phase: 2 },
+  { href: "/settings", label: "הגדרות", icon: Settings, phase: 1 },
 ];

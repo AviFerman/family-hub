@@ -12,6 +12,14 @@ jobs:
   backend:
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: familyhub_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:ci@127.0.0.1:5432/familyhub_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -41,7 +49,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm, cache-dependency-path: scraper/package-lock.json }
+      - run: npm ci --ignore-scripts
+        env: { PUPPETEER_SKIP_DOWNLOAD: "1" }
       - run: npm test
 
   compose:
@@ -57,7 +67,11 @@ jobs:
       - name: Health checks
         run: |
           curl -fsS http://127.0.0.1:8511/health | tee /dev/stderr | grep -q '"status":"ok"'
-          curl -fsS http://127.0.0.1:8510/ | grep -q 'Family Hub'
+          # anonymous visitors are sent to the passkey login page
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8510/)" = 307
+          curl -fsS http://127.0.0.1:8510/login | grep -q 'Family Hub'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8510/api/finance/summary)" = 401
+          curl -fsS http://127.0.0.1:8510/api/auth/state | grep -q '"setup_required":true'
       - name: Logs on failure
         if: failure()
         run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --tail 200

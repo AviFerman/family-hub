@@ -1,5 +1,6 @@
 import asyncio
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
@@ -18,7 +19,13 @@ def do_run_migrations(connection) -> None:
 async def run_async_migrations() -> None:
     engine = create_async_engine(get_settings().database_url)
     async with engine.connect() as connection:
-        await connection.execute(__import__("sqlalchemy").text("CREATE EXTENSION IF NOT EXISTS vector"))
+        # pgvector ships in the production image (pgvector/pgvector:pg16); skip where unavailable (tests).
+        available = await connection.scalar(
+            text("SELECT count(*) FROM pg_available_extensions WHERE name = 'vector'")
+        )
+        if available:
+            await connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        # End the implicit transaction so Alembic opens (and commits) its own.
         await connection.commit()
         await connection.run_sync(do_run_migrations)
     await engine.dispose()

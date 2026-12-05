@@ -11,7 +11,7 @@ Android SMS ─(SMS Gateway app, webhook over Tailscale)─┐
 Outlook mail + calendar (Microsoft Graph, polling) ────┤
 Card scraper container (Isracard/Amex, Max, Cal) ──────┤
 Bank Hapoalim / card Excel-CSV uploads (dashboard) ────┼─► api (FastAPI :8511) ─► PostgreSQL 16 + pgvector
-WhatsApp button replies (Cloudflare Tunnel, 1 path) ───┤          │                     ▲
+WhatsApp button replies (Tailscale Funnel, 1 path) ───┤          │                     ▲
 Job boards / career pages / LinkedIn guest search ─────┘          ▼                     │
                                                    Redis 7 ◄─► worker (arq: agents + cron)
                                                                   │

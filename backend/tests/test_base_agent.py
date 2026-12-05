@@ -12,9 +12,10 @@ class FakeMessages:
 
     async def create(self, **kwargs):
         self.kwargs = kwargs
+        text = '{"ok": true}' if "format" in kwargs.get("output_config", {}) else "שלום"
         return SimpleNamespace(
             stop_reason=self.stop_reason,
-            content=[SimpleNamespace(type="text", text="שלום")],
+            content=[SimpleNamespace(type="text", text=text)],
             usage=SimpleNamespace(
                 input_tokens=1000,
                 output_tokens=200,
@@ -48,3 +49,31 @@ async def test_refusal_raises() -> None:
 
 def test_unknown_model_costs_zero() -> None:
     assert Usage(10, 10).cost_usd("unknown") == 0
+
+
+class SmartAgent(BaseAgent):
+    name = "smart"
+    smart = True
+    effort = "medium"
+
+
+async def test_structured_output_and_effort() -> None:
+    fake = FakeMessages()
+    agent = EchoAgent(client=SimpleNamespace(messages=fake))
+    result = await agent.call("hi", schema={"type": "object"})
+    assert result.data == {"ok": True}
+    assert fake.kwargs["output_config"] == {
+        "effort": "low",
+        "format": {"type": "json_schema", "schema": {"type": "object"}},
+    }
+
+
+async def test_smart_agent_uses_sonnet_with_fallback() -> None:
+    fake = FakeMessages()
+    agent = SmartAgent(client=SimpleNamespace(beta=SimpleNamespace(messages=fake)))
+    await agent.call("hi")
+    assert fake.kwargs["model"] == "claude-sonnet-5-5"
+    assert fake.kwargs["fallbacks"] == "default" and fake.kwargs["betas"] == [
+        "server-side-fallback-2026-07-01"
+    ]
+    assert fake.kwargs["output_config"] == {"effort": "medium"}
