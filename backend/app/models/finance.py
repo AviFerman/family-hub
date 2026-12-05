@@ -91,12 +91,16 @@ class ScraperRun(TimestampMixin, Base):
     __tablename__ = "scraper_runs"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    company: Mapped[str] = mapped_column(
+        String(16)
+    )  # isracard | amex | max | visaCal (one login → many cards)
     status: Mapped[str] = mapped_column(String(32))  # running|ok|failed|skipped_otp_required
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rows_imported: Mapped[int] = mapped_column(Integer, default=0)
-    error: Mapped[str | None] = mapped_column(Text)
+    rows_skipped: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text)  # an error *type* only, never site text
 
 
 class Transaction(TimestampMixin, Base):

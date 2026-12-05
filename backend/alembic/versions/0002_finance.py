@@ -247,21 +247,23 @@ def upgrade() -> None:
     op.create_table(
         "scraper_runs",
         sa.Column("id", sa.BigInteger(), nullable=False),
-        sa.Column("account_id", sa.BigInteger(), nullable=False),
+        sa.Column("user_id", sa.BigInteger(), nullable=False),
+        sa.Column("company", sa.String(length=16), nullable=False),
         sa.Column("status", sa.String(length=32), nullable=False),
         sa.Column("started_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("rows_imported", sa.Integer(), nullable=False),
+        sa.Column("rows_skipped", sa.Integer(), nullable=False),
         sa.Column("error", sa.Text(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.ForeignKeyConstraint(
-            ["account_id"],
-            ["accounts.id"],
+            ["user_id"],
+            ["users.id"],
         ),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f("ix_scraper_runs_account_id"), "scraper_runs", ["account_id"], unique=False)
+    op.create_index(op.f("ix_scraper_runs_user_id"), "scraper_runs", ["user_id"], unique=False)
     op.create_table(
         "transactions",
         sa.Column("id", sa.BigInteger(), nullable=False),
@@ -365,7 +367,7 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_transactions_category_id"), table_name="transactions")
     op.drop_index(op.f("ix_transactions_account_id"), table_name="transactions")
     op.drop_table("transactions")
-    op.drop_index(op.f("ix_scraper_runs_account_id"), table_name="scraper_runs")
+    op.drop_index(op.f("ix_scraper_runs_user_id"), table_name="scraper_runs")
     op.drop_table("scraper_runs")
     op.drop_table("user_settings")
     op.drop_index(op.f("ix_uploads_user_id"), table_name="uploads")

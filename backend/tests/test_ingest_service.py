@@ -68,8 +68,7 @@ async def test_scraper_and_upload_do_not_double_count(db, user) -> None:
     db.add(upload)
     await db.flush()
     await ingest(db, user.id, ParseResult("isracard", [txn(-9990, 5, desc="סלקום")]), upload_id=upload.id)
-    account = await db.scalar(select(Account))
-    run = ScraperRun(account_id=account.id, status="running", started_at=date(2026, 11, 6))
+    run = ScraperRun(user_id=user.id, company="isracard", status="running", started_at=date(2026, 11, 6))
     db.add(run)
     await db.flush()
     stats = await ingest(

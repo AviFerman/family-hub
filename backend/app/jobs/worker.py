@@ -7,6 +7,7 @@ from arq import cron
 from arq.connections import RedisSettings
 
 from app.config import get_settings
+from app.jobs.card_sync import card_sync, card_sync_one
 from app.jobs.uploads import process_upload
 
 settings = get_settings()
@@ -20,7 +21,10 @@ async def heartbeat(ctx: dict) -> str:
 
 
 class WorkerSettings:
-    functions = [heartbeat, process_upload]
-    cron_jobs = [cron(heartbeat, minute={0, 15, 30, 45})]
+    functions = [heartbeat, process_upload, card_sync, card_sync_one]
+    cron_jobs = [
+        cron(heartbeat, minute={0, 15, 30, 45}),
+        cron(card_sync, hour={5}, minute={30}, timeout=60 * 60),
+    ]
     redis_settings = RedisSettings.from_dsn(settings.redis_url)
     timezone = ZoneInfo(settings.timezone)
