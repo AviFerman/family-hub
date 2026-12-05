@@ -1,0 +1,86 @@
+# Family Hub stack. Fully isolated from agent-screener: own project name, network, volumes, ports 8510/8511.
+name: family-hub
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-prod}
+  TIMEZONE: Asia/Jerusalem
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-familyhub}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-familyhub}
+  REDIS_URL: redis://redis:6379/0
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  MODEL_FAST: ${MODEL_FAST:-claude-haiku-5-5}
+  MODEL_SMART: ${MODEL_SMART:-claude-sonnet-5-5}
+  AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-20}
+  MASTER_KEY: ${MASTER_KEY:-}
+  HEALTH_KEY: ${HEALTH_KEY:-}
+  SCRAPER_URL: http://scraper:3100
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-familyhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-familyhub}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-familyhub} -d ${POSTGRES_DB:-familyhub}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8511:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build: ../backend
+    restart: unless-stopped
+    command: ["arq", "app.jobs.worker.WorkerSettings"]
+    environment: *backend-env
+    depends_on:
+      api: { condition: service_started }
+      redis: { condition: service_healthy }
+
+  scraper:
+    build: ../scraper
+    restart: unless-stopped
+    # internal only — no published ports
+
+  dashboard:
+    build: ../dashboard
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8510:3000"
+
+volumes:
+  pgdata:
+  redisdata:
