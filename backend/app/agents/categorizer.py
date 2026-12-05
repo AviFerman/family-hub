@@ -11,10 +11,12 @@ import re
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.base import AgentRefusedError, BaseAgent, BudgetExceededError
 from app.config import get_settings
+from app.finance.locks import lock_user_finance
 from app.models.finance import Category, Merchant, MerchantRule, Transaction
 
 # Transactions that are spending (or money moved) and so need a category. Card settlements on the
@@ -256,6 +258,7 @@ async def categorize(
 ) -> CategorizeStats:
     """Categorize every uncategorized transaction of the user. Caller commits."""
     stats = CategorizeStats()
+    await lock_user_finance(db, user_id)
     cats = {c.name_he: c.id for c in await db.scalars(select(Category))}
     other_id = cats.get("אחר")
     rules = list(await db.scalars(select(MerchantRule).where(MerchantRule.user_id == user_id)))
@@ -281,10 +284,14 @@ async def categorize(
         key = normalize_merchant(t.description)
         merchant = merchants.get(key)
         if merchant is None:
-            merchant = Merchant(normalized_name=key, display_name=t.description[:200])
-            db.add(merchant)
+            # Merchants are shared across users: insert-or-ignore, then read back.
+            await db.execute(
+                pg_insert(Merchant)
+                .values(normalized_name=key, display_name=t.description[:200])
+                .on_conflict_do_nothing(index_elements=["normalized_name"])
+            )
+            merchant = await db.scalar(select(Merchant).where(Merchant.normalized_name == key))
             merchants[key] = merchant
-            await db.flush()
         t.merchant_id = merchant.id
 
         rule = next((r for r in rules if r.pattern.lower() in t.description.lower()), None)

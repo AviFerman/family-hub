@@ -39,8 +39,6 @@ async def process_upload_in(db: AsyncSession, upload_id: int) -> Upload | None:
         upload.rows_imported, upload.rows_skipped = stats.imported, stats.skipped
         upload.status, upload.error = "done", None
         await db.commit()
-        await after_ingest(db, upload.user_id, stats.new_transaction_ids)
-        return upload
     except ParseError as exc:
         await db.rollback()
         upload.status, upload.error = "failed", str(exc)[:500]
@@ -56,6 +54,14 @@ async def process_upload_in(db: AsyncSession, upload_id: int) -> Upload | None:
     finally:
         if path is not None:
             path.unlink(missing_ok=True)
+
+    # The rows are stored; categorizing/alerting problems must not mark the upload as failed.
+    try:
+        await after_ingest(db, upload.user_id, stats.new_transaction_ids)
+    except Exception:
+        log.exception("after_ingest failed for upload %s", upload_id)
+        await db.rollback()
+    return upload
 
 
 async def process_upload(ctx: dict, upload_id: int) -> str:

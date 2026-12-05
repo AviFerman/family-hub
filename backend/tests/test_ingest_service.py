@@ -106,3 +106,31 @@ def test_history_start() -> None:
     today = date(2026, 12, 5)
     assert history_start(today, first_run=True) == date(2025, 12, 5)
     assert history_start(today, first_run=False) == date(2026, 10, 21)
+
+
+async def test_parallel_imports_for_one_user(db, user, _schema) -> None:
+    """Two worker jobs importing for the same user at once (seen in the e2e run): no unique-key race."""
+    import asyncio
+
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    from app.jobs.finance import after_ingest
+
+    engine = create_async_engine(_schema)
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def job(ref: str) -> int:
+        async with maker() as s:
+            batch = ParseResult(
+                "max",
+                [txn(-1000 * i, i, desc="סופר חדש", account_ref=ref, source="max") for i in range(1, 6)],
+            )
+            stats = await ingest(s, user.id, batch)
+            await s.commit()
+            await after_ingest(s, user.id, stats.new_transaction_ids)
+            return stats.imported
+
+    assert await asyncio.gather(job("1111"), job("2222")) == [5, 5]
+    await engine.dispose()
+    assert await count(db) == 10
+    assert await db.scalar(select(func.count(Transaction.merchant_id.distinct()))) == 1

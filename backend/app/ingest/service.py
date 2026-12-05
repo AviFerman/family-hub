@@ -15,6 +15,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.finance.locks import lock_user_finance
 from app.ingest.base import ParseResult, RawTransaction
 from app.models.finance import Account, CardDebit, Transaction
 
@@ -94,6 +95,7 @@ async def ingest(
     """Store a parse result. Idempotent: re-importing the same data adds nothing. Caller commits."""
     stats = IngestStats()
     from_scraper = scraper_run_id is not None
+    await lock_user_finance(session, user_id)
 
     by_account: dict[tuple[str, str], list[RawTransaction]] = {}
     for row in result.transactions:
