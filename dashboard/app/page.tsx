@@ -1,6 +1,9 @@
-import { getHealth } from "@/lib/api";
-import { NAV } from "@/lib/nav";
 import Link from "next/link";
+import { getHealth } from "@/lib/api";
+import { ils } from "@/lib/format";
+import { NAV } from "@/lib/nav";
+import { apiGet } from "@/lib/server";
+import type { Summary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +17,12 @@ function greeting(): string {
 }
 
 export default async function HomePage() {
-  const health = await getHealth();
+  const [health, summary, auth] = await Promise.all([
+    getHealth(),
+    apiGet<Summary>("/api/finance/summary"),
+    apiGet<{ user: { display_name: string } | null }>("/api/auth/state"),
+  ]);
+  const diff = summary.avg_12m_agorot ? Math.round((summary.total_agorot / summary.avg_12m_agorot - 1) * 100) : null;
   const today = new Intl.DateTimeFormat("he-IL", {
     weekday: "long",
     day: "numeric",
@@ -27,17 +35,31 @@ export default async function HomePage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500">{today}</p>
-          <h1 className="text-3xl font-bold">{greeting()}, אבי 👋</h1>
+          <h1 className="text-3xl font-bold">{greeting()}, {auth.user?.display_name ?? ""} 👋</h1>
           <p className="mt-1 text-slate-600 dark:text-slate-400">המטרה: פחות הוצאות, יותר שקט בשגרה.</p>
         </div>
         <StatusPill ok={health?.status === "ok"} />
       </header>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi title="הוצאות החודש" value="—" hint="יתחבר בשלב 1" />
-        <Kpi title="חיובים חריגים" value="—" hint="יתחבר בשלב 1" />
+        <Kpi
+          title="הוצאות החודש"
+          value={ils(summary.total_agorot)}
+          hint={diff === null ? "אין עדיין ממוצע" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}% מהממוצע החודשי`}
+          href="/finance"
+        />
+        <Kpi
+          title="חיובים לבדיקה"
+          value={String(summary.open_anomalies)}
+          hint={summary.open_anomalies ? "מחכים להחלטה שלך" : "הכול נראה תקין"}
+          href="/finance"
+        />
         <Kpi title="תזכורות שממתינות לאישור" value="—" hint="יתחבר בשלב 2" />
-        <Kpi title="עלות AI החודש" value="$0.00" hint="תקציב: $20" />
+        <Kpi
+          title="עלות AI החודש"
+          value={`$${summary.ai_cost_month_usd.toFixed(2)}`}
+          hint={`תקציב: $${summary.ai_budget_usd}`}
+        />
       </section>
 
       <section>
@@ -53,7 +75,7 @@ export default async function HomePage() {
                 <Icon className="size-5" aria-hidden />
               </span>
               <span className="flex-1 font-medium">{label}</span>
-              <span className="text-xs text-slate-400">שלב {phase}</span>
+              {phase > 1 && <span className="text-xs text-slate-400">שלב {phase}</span>}
             </Link>
           ))}
         </div>
@@ -62,13 +84,20 @@ export default async function HomePage() {
   );
 }
 
-function Kpi({ title, value, hint }: { title: string; value: string; hint: string }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+function Kpi({ title, value, hint, href }: { title: string; value: string; hint: string; href?: string }) {
+  const body = (
+    <>
       <p className="text-sm text-slate-500">{title}</p>
       <p className="mt-2 text-3xl font-bold tabular-nums">{value}</p>
       <p className="mt-1 text-xs text-slate-400">{hint}</p>
-    </div>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="card block transition hover:-translate-y-0.5 hover:shadow-md">
+      {body}
+    </Link>
+  ) : (
+    <div className="card">{body}</div>
   );
 }
 

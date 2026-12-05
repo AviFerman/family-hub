@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 import { NAV } from "@/lib/nav";
 
 export function generateStaticParams() {
-  return NAV.filter((n) => n.href !== "/").map((n) => ({ section: n.href.slice(1) }));
+  return NAV.filter((n) => n.phase > 1).map((n) => ({ section: n.href.slice(1) }));
 }
 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   const item = NAV.find((n) => n.href === `/${section}`);
-  if (!item) notFound();
+  if (!item || item.phase <= 1) notFound();
   const Icon = item.icon;
   return (
     <div className="mx-auto max-w-3xl">
