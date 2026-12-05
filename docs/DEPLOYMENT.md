@@ -34,8 +34,10 @@ chmod 600 deploy/.env
 python3 -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"   # MASTER_KEY
 python3 -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"   # HEALTH_KEY
 openssl rand -hex 24                                                                      # POSTGRES_PASSWORD, SMS_WEBHOOK_SECRET
-nano deploy/.env   # fill BIND_ADDR (Tailscale IP), ANTHROPIC_API_KEY, keys above
+python3 -c "import secrets;print(secrets.token_urlsafe(24))"                             # SETUP_TOKEN
+nano deploy/.env   # BIND_ADDR=127.0.0.1, ANTHROPIC_API_KEY, keys above, WEBAUTHN_*, WHATSAPP_*
 ```
+Keep `BIND_ADDR=127.0.0.1`: `tailscale serve` (below) gives the dashboard HTTPS on your tailnet, which passkeys require.
 
 ## 4. Start
 ```bash
@@ -43,7 +45,22 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 curl -s http://$(tailscale ip -4):8511/health
 ```
-Open `http://<tailscale-ip>:8510` from any device on your tailnet.
+
+### HTTPS on the tailnet (needed for passkeys)
+```bash
+# admin console → DNS: enable MagicDNS and HTTPS certificates (once)
+sudo tailscale serve --bg http://127.0.0.1:8510
+tailscale serve status      # shows https://aviserver.<tailnet>.ts.net
+```
+Set `WEBAUTHN_RP_ID=aviserver.<tailnet>.ts.net` and `WEBAUTHN_ORIGIN=https://aviserver.<tailnet>.ts.net` in `.env`
+(restart the stack after changing them). Open that URL from any device on your tailnet.
+
+### First login
+1. Open the dashboard → you are sent to `/login` → fill name, email and `SETUP_TOKEN` → create the passkey (Face ID / fingerprint / PIN).
+2. Remove `SETUP_TOKEN` from `.env` and restart (`docker compose … up -d`). More passkeys can be added only while logged in.
+3. הגדרות: add card-site logins, your WhatsApp number, quiet hours. Each card can be synced from there right away.
+4. העלאות: upload a Hapoalim account export (12 months on the first import).
+5. WhatsApp webhook: see `docs/INTEGRATIONS.md` → Tailscale Funnel.
 
 ## 5. Start on boot (systemd)
 ```bash
@@ -76,7 +93,7 @@ docker ps --format '{{.Names}}\t{{.Ports}}' | grep -E '8504|8510|8511'
 
 ## Per-phase manual checks
 - [ ] Phase 0: `/health` returns `{"status":"ok"}` with db and redis ok; dashboard shows the Hebrew shell.
-- [ ] Phase 1: a card run that asks for OTP shows `skipped_otp_required`; an uploaded Hapoalim file imports with correct totals.
+- [ ] Phase 1: passkey login works from phone and PC; each card syncs (or shows `skipped_otp_required` and a WhatsApp note); an uploaded Hapoalim file imports with correct totals; no "חסרים נתונים" banner after all cards synced; a test alert arrives on WhatsApp and "⚠️ חשוד" marks it in the dashboard.
 - [ ] Phase 2: a test WhatsApp reminder arrives, ✅ stops the ladder; un-acked reminder escalates to email.
 - [ ] Phase 4: a test OTP SMS never appears in DB, logs or dashboard.
 - [ ] Phase 7: health details never appear in WhatsApp/email; health page asks for the second unlock.

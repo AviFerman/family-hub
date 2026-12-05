@@ -33,7 +33,7 @@ logging, notification or AI code, and `docs/ROADMAP.md` to know which phase is i
 | Dashboard | Next.js 15 (App Router) + TypeScript + Tailwind v4 (+ shadcn/ui, Recharts). **Hebrew, RTL** |
 | Scraper | Node.js 22 + `israeli-bank-scrapers` (internal-only HTTP service) |
 | Runtime | Docker Compose (`deploy/docker-compose.yml`) started by systemd (`deploy/systemd/family-hub.service`) |
-| Access | Tailscale only; WhatsApp webhook path is the single public endpoint (Cloudflare Tunnel) |
+| Access | Tailscale only; WhatsApp webhook path is the single public endpoint (Tailscale Funnel); dashboard login by passkey |
 
 ## Layout
 ```

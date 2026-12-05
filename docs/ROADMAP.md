@@ -4,9 +4,9 @@ One PR per phase; the owner reviews every diff before merge.
 
 | # | Phase | Contents | Status |
 |---|---|---|---|
-| 0 | Foundation | Docs + Claude files, Compose skeleton (postgres, redis, api, worker, dashboard, scraper stub), `/health`, RTL dashboard shell, OTP filter + tests, CI, PR template | **in review** |
-| 1 | Finance MVP | Hapoalim upload parser, Isracard/Amex/Max/Cal scrapers (password-only), categorizer, anomaly agent + immediate WhatsApp alert, Finance page | next |
-| 2 | Notifications & reminders | WhatsApp Cloud API + email, acknowledgement ladder, 07:00 daily brief | |
+| 0 | Foundation | Docs + Claude files, Compose skeleton (postgres, redis, api, worker, dashboard, scraper stub), `/health`, RTL dashboard shell, OTP filter + tests, CI, PR template | done |
+| 1 | Finance MVP | Uploads (Hapoalim PDF/Excel, card Excel files), Isracard/Amex/Max/Cal scrapers (password-only), categorizer, anomaly agent, weekly saving tips, **WhatsApp alerts (moved here from phase 2)**, passkey login, Finance / Uploads / Settings pages | **in review** |
+| 2 | Notifications & reminders | Email channel, reminders + acknowledgement ladder, 07:00 daily brief (WhatsApp client already in phase 1) | next |
 | 3 | Outlook | Microsoft Graph email + calendar agents | |
 | 4 | SMS | Android SMS Gateway setup, SMS agent | |
 | 5 | Assets, insurance, utilities | Vehicles, policies, providers & bills, recommendations | |
@@ -15,8 +15,8 @@ One PR per phase; the owner reviews every diff before merge.
 | 8 | Insights & polish | Monthly reports, saving tips, UI polish, second user (wife) | |
 
 ## Owner to-dos before each phase
-- **Phase 1**: sample exports (Hapoalim + each card) for anonymized fixtures; card-site usernames/passwords entered on the server (never in chat).
-- **Phase 2**: Meta Business account + WhatsApp Cloud API number; Cloudflare account for the tunnel.
+- **Phase 1** (after merge): `tailscale serve` HTTPS for the dashboard; register the passkey; card-site logins in הגדרות; Meta Business account + WhatsApp number + the two approved templates (`docs/INTEGRATIONS.md`); Tailscale Funnel for the webhook path; upload a Hapoalim export (12 months on the first import).
+- **Phase 2**: email account for outgoing mail.
 - **Phase 3**: Azure app registration (see `docs/INTEGRATIONS.md`).
 - **Phase 4**: install SMS Gateway for Android, Tailscale on the phone.
 - **Phase 6**: upload CV; list of target companies.
