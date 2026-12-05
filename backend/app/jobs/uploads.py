@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.ingest.base import ParseError
 from app.ingest.registry import detect, parse_file
 from app.ingest.service import ingest
+from app.jobs.finance import after_ingest
 from app.models.finance import Upload
 
 log = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ async def process_upload_in(db: AsyncSession, upload_id: int) -> Upload | None:
         upload.rows_imported, upload.rows_skipped = stats.imported, stats.skipped
         upload.status, upload.error = "done", None
         await db.commit()
+        await after_ingest(db, upload.user_id, stats.new_transaction_ids)
         return upload
     except ParseError as exc:
         await db.rollback()

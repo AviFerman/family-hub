@@ -160,7 +160,7 @@ class Anomaly(TimestampMixin, Base):
     explanation_he: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), default="open")  # open|confirmed_ok|suspicious
     notify: Mapped[bool] = mapped_column(Boolean, default=False)
-    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # queued for WhatsApp
 
 
 class Insight(TimestampMixin, Base):
@@ -211,4 +211,5 @@ class OutboundMessage(TimestampMixin, Base):
     not_before: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     provider_id: Mapped[str | None] = mapped_column(String(128))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)

@@ -40,6 +40,14 @@ class Settings(BaseSettings):
 
     scraper_url: str = "http://scraper:3100"
 
+    # WhatsApp Cloud API (Meta). Alerts use pre-approved templates — see docs/INTEGRATIONS.md.
+    whatsapp_token: SecretStr | None = None
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_app_secret: SecretStr | None = None
+    whatsapp_verify_token: SecretStr | None = None
+    whatsapp_api_version: str = "v23.0"
+    whatsapp_template_lang: str = "he"
+
     @property
     def cookie_secure(self) -> bool:
         return self.webauthn_origin.startswith("https://")

@@ -19,6 +19,7 @@ from app.config import get_settings
 from app.finance import credentials
 from app.ingest.scraped import SOURCE, to_parse_result
 from app.ingest.service import IngestStats, history_start, ingest
+from app.jobs.finance import after_ingest
 from app.models.finance import Account, ScraperRun, SecretVault
 
 log = logging.getLogger(__name__)
@@ -76,6 +77,13 @@ async def sync_company(
         run.status, run.error = "failed", str(body.get("errorType") or "GENERIC")[:64]
     run.finished_at = datetime.now(UTC)
     await db.commit()
+    if stats is not None:
+        await after_ingest(db, user_id, stats.new_transaction_ids)
+    elif run.status == "skipped_otp_required":
+        from app.notify.outbox import queue_otp_skip_note
+
+        await queue_otp_skip_note(db, user_id, company)
+        await db.commit()
     log.info("card_sync company=%s status=%s rows=%s", company, run.status, run.rows_imported)
     return run, stats
 

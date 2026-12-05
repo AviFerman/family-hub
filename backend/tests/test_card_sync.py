@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.finance import credentials
 from app.ingest.scraped import to_parse_result
 from app.jobs.card_sync import sync_all, sync_company
-from app.models.finance import Account, ScraperRun, SecretVault, Transaction
+from app.models.finance import Account, OutboundMessage, ScraperRun, SecretVault, Transaction
 
 ISRACARD = {"id": "000000018", "card6Digits": "123456", "password": "pw"}
 
@@ -136,6 +136,9 @@ async def test_sync_otp_and_failures(db, user, master_key) -> None:
     ]
     # Never completed → the next run still asks for 12 months.
     assert await db.scalar(select(func.count()).select_from(ScraperRun)) == 3
+    # The OTP skip queued a WhatsApp note asking for a manual upload.
+    note = await db.scalar(select(OutboundMessage))
+    assert note.template == "sync_needs_upload" and "מקס" in note.payload
 
 
 async def test_sync_all_and_missing_credentials(db, user, master_key) -> None:
