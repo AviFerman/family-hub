@@ -22,13 +22,27 @@ async def heartbeat(ctx: dict) -> str:
     return now
 
 
-class WorkerSettings:
-    functions = [heartbeat, process_upload, card_sync, card_sync_one, finance_insights, send_outbox_job]
+def jobs(finance: bool) -> tuple[list, list]:
+    """Worker functions and cron schedules. Finance jobs are registered only while finance is switched on."""
+    functions = [heartbeat, send_outbox_job]
     cron_jobs = [
         cron(heartbeat, minute={0, 15, 30, 45}),
         cron(send_outbox_job, minute=set(range(60))),
-        cron(card_sync, hour={5}, minute={30}, timeout=60 * 60),
-        cron(finance_insights, weekday=6, hour={8}, minute={10}),  # Sunday morning
     ]
+    if finance:
+        functions += [process_upload, card_sync, card_sync_one, finance_insights]
+        cron_jobs += [
+            cron(card_sync, hour={5}, minute={30}, timeout=60 * 60),
+            cron(finance_insights, weekday=6, hour={8}, minute={10}),  # Sunday morning
+        ]
+    return functions, cron_jobs
+
+
+_functions, _cron_jobs = jobs(settings.finance_enabled)
+
+
+class WorkerSettings:
+    functions = _functions
+    cron_jobs = _cron_jobs
     redis_settings = RedisSettings.from_dsn(settings.redis_url)
     timezone = ZoneInfo(settings.timezone)

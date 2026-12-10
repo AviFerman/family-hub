@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import require_finance
 from app.auth.sessions import current_user
 from app.config import get_settings
 from app.db import get_session
@@ -19,7 +20,7 @@ from app.jobs.queue import JobQueue, get_job_queue
 from app.models import User
 from app.models.finance import Upload
 
-router = APIRouter(prefix="/api/uploads", tags=["uploads"])
+router = APIRouter(prefix="/api/uploads", tags=["uploads"], dependencies=[Depends(require_finance)])
 CHUNK = 64 * 1024
 
 

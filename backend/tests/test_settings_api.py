@@ -10,11 +10,13 @@ def master_key(monkeypatch):
     monkeypatch.setattr(get_settings(), "master_key", SecretStr(Fernet.generate_key().decode()))
 
 
+@pytest.mark.usefixtures("finance_on")
 async def test_requires_login(api) -> None:
     assert (await api.get("/api/settings")).status_code == 401
     assert (await api.put("/api/settings/cards/max", json={"credentials": {}})).status_code == 401
 
 
+@pytest.mark.usefixtures("finance_on")
 async def test_defaults_and_update(logged_in) -> None:
     s = (await logged_in.get("/api/settings")).json()
     assert (s["quiet_start"], s["quiet_end"], s["high_amount_floor_ils"]) == ("22:00", "07:00", 300)
@@ -30,6 +32,7 @@ async def test_defaults_and_update(logged_in) -> None:
     assert r.json()["whatsapp_number"] is None and r.json()["quiet_start"] == "23:00"
 
 
+@pytest.mark.usefixtures("finance_on")
 async def test_card_credentials_are_write_only(logged_in, master_key) -> None:
     creds = {"username": "avi", "password": "Sup3rSecret"}
     assert (await logged_in.put("/api/settings/cards/max", json={"credentials": creds})).status_code == 204
@@ -46,6 +49,7 @@ async def test_card_credentials_are_write_only(logged_in, master_key) -> None:
     assert (await logged_in.get("/api/settings")).json()["cards"] == []
 
 
+@pytest.mark.usefixtures("finance_on")
 async def test_missing_master_key(logged_in, monkeypatch) -> None:
     monkeypatch.setattr(get_settings(), "master_key", None)
     r = await logged_in.put(

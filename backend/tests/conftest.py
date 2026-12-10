@@ -66,6 +66,14 @@ async def user(db: AsyncSession) -> User:
     return u
 
 
+@pytest.fixture
+def finance_on(monkeypatch) -> None:
+    """Finance is off by default (FINANCE_ENABLED=false); finance tests switch it on."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "finance_enabled", True)
+
+
 class MemoryChallengeStore:
     def __init__(self) -> None:
         self.data: dict[str, dict] = {}
