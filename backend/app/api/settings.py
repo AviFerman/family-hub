@@ -1,4 +1,4 @@
-"""Settings page API: card-site logins (write-only), WhatsApp number, quiet hours, alert floor."""
+"""Settings page API: WhatsApp number, quiet hours, alert floor; card logins (write-only, finance only)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import require_finance
 from app.auth.sessions import current_user
+from app.config import get_settings
 from app.db import get_session
 from app.finance import credentials
 from app.jobs.queue import JobQueue, get_job_queue
@@ -86,16 +88,20 @@ async def _card_rows(db: AsyncSession, user_id: int) -> list[dict]:
 async def read_settings(user: User = Depends(current_user), db: AsyncSession = Depends(get_session)) -> dict:
     s = await get_or_create_settings(db, user.id)
     await db.commit()
+    finance = get_settings().finance_enabled
     return {
+        "finance_enabled": finance,
         "whatsapp_number": s.whatsapp_number,
         "quiet_start": s.quiet_start.strftime("%H:%M"),
         "quiet_end": s.quiet_end.strftime("%H:%M"),
         "high_amount_floor_ils": s.high_amount_floor_agorot // 100,
-        "cards": await _card_rows(db, user.id),
+        "cards": await _card_rows(db, user.id) if finance else [],
         "supported_companies": [
             {"company": c, "label": credentials.COMPANY_LABELS[c], "fields": list(f)}
             for c, f in credentials.LOGIN_FIELDS.items()
-        ],
+        ]
+        if finance
+        else [],
     }
 
 
@@ -117,7 +123,7 @@ async def update_settings(
     return await read_settings(user, db)
 
 
-@router.put("/cards/{company}", status_code=204)
+@router.put("/cards/{company}", status_code=204, dependencies=[Depends(require_finance)])
 async def save_card(
     company: str,
     body: CredentialsIn,
@@ -134,7 +140,7 @@ async def save_card(
     return Response(status_code=204)
 
 
-@router.delete("/cards/{company}", status_code=204)
+@router.delete("/cards/{company}", status_code=204, dependencies=[Depends(require_finance)])
 async def delete_card(
     company: str, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
 ) -> Response:
@@ -143,7 +149,7 @@ async def delete_card(
     return Response(status_code=204)
 
 
-@router.post("/cards/{company}/sync", status_code=202)
+@router.post("/cards/{company}/sync", status_code=202, dependencies=[Depends(require_finance)])
 async def sync_card(
     company: str,
     user: User = Depends(current_user),

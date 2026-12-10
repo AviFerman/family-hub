@@ -1,10 +1,12 @@
+import { notFound } from "next/navigation";
 import { UploadPanel } from "@/components/UploadPanel";
 import { apiGet } from "@/lib/server";
-import type { UploadItem } from "@/lib/types";
+import type { Overview, UploadItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function UploadsPage() {
+  if (!(await apiGet<Overview>("/api/overview")).finance_enabled) notFound();
   const uploads = await apiGet<UploadItem[]>("/api/uploads");
   return (
     <div className="mx-auto max-w-4xl space-y-6">

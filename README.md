@@ -3,7 +3,7 @@
 Private, self-hosted family assistant: AI agents + Hebrew dashboard + WhatsApp/email notifications.
 **Goal: reduce expenses and make daily life easier.**
 
-- 💳 Finance — credit cards (Isracard/Amex, Max, Cal) + Bank Hapoalim uploads, categories, suspicious/irregular charges, saving tips
+- 💳 Finance (paused — see [docs/ROADMAP.md](docs/ROADMAP.md)) — credit cards (Isracard/Amex, Max, Cal) + Bank Hapoalim uploads, categories, suspicious/irregular charges, saving tips
 - 🚗 Vehicles, 🛡️ insurance, 💡 utilities & providers
 - 📧 Outlook email and 📱 Android SMS digests (**OTPs are never processed**)
 - ⏰ Reminders you must acknowledge, 📅 calendar

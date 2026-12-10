@@ -1,11 +1,14 @@
 import shutil
 from pathlib import Path
 
+import pytest
 from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.jobs.uploads import process_upload_in
 from app.models.finance import Transaction, Upload
+
+pytestmark = pytest.mark.usefixtures("finance_on")
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ingest"
 

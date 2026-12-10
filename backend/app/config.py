@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     app_env: str = "dev"
     timezone: str = "Asia/Jerusalem"
 
+    # Finance (card sync, uploads, anomaly alerts, saving tips). Paused since 2026-12: the card sites block
+    # automated logins, so off by default. On = finance pages, APIs and jobs; also start the scraper with
+    # COMPOSE_PROFILES=finance (see deploy/.env.example).
+    finance_enabled: bool = False
+
     database_url: str = "postgresql+asyncpg://familyhub:familyhub@postgres:5432/familyhub"
     redis_url: str = "redis://redis:6379/0"
 

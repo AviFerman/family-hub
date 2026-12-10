@@ -3,11 +3,11 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV } from "@/lib/nav";
+import { visibleNav } from "@/lib/nav";
 
 const LIVE_PHASE = 1; // sections up to this roadmap phase are built
 
-export function Sidebar() {
+export function Sidebar({ financeEnabled }: { financeEnabled: boolean }) {
   const pathname = usePathname();
   if (pathname === "/login") return null;
 
@@ -26,7 +26,7 @@ export function Sidebar() {
         </div>
       </div>
       <nav className="flex-1 space-y-1">
-        {NAV.map(({ href, label, icon: Icon, phase }) => {
+        {visibleNav(financeEnabled).map(({ href, label, icon: Icon, phase }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <Link

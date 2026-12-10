@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.base import month_to_date_cost
 from app.agents.categorizer import correct_category
 from app.agents.finance_insights import add_months
+from app.api.deps import require_finance
 from app.auth.sessions import current_user
 from app.config import get_settings
 from app.db import get_session
@@ -20,7 +21,7 @@ from app.ingest.service import reconcile
 from app.models import User
 from app.models.finance import Account, Anomaly, Category, Insight, ScraperRun, Transaction
 
-router = APIRouter(prefix="/api/finance", tags=["finance"])
+router = APIRouter(prefix="/api/finance", tags=["finance"], dependencies=[Depends(require_finance)])
 SPEND_KINDS = ("expense", "refund")
 
 

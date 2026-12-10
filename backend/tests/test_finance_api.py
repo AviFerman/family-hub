@@ -1,5 +1,6 @@
 from datetime import date
 
+import pytest
 from sqlalchemy import select
 
 from app.agents.anomaly import detect
@@ -7,6 +8,8 @@ from app.agents.categorizer import categorize
 from app.ingest.base import CardTotal, ParseResult, RawTransaction
 from app.ingest.service import ingest
 from app.models.finance import Category
+
+pytestmark = pytest.mark.usefixtures("finance_on")
 
 
 async def seed(db, user) -> list[int]:

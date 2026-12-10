@@ -70,7 +70,9 @@ jobs:
           # anonymous visitors are sent to the passkey login page
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8510/)" = 307
           curl -fsS http://127.0.0.1:8510/login | grep -q 'Family Hub'
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8510/api/finance/summary)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8510/api/overview)" = 401
+          # finance is switched off by default
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8511/api/finance/summary)" = 404
           curl -fsS http://127.0.0.1:8510/api/auth/state | grep -q '"setup_required":true'
       - name: Logs on failure
         if: failure()

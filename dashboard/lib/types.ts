@@ -13,6 +13,8 @@ export type Summary = {
   ai_budget_usd: number;
 };
 
+export type Overview = { finance_enabled: boolean; ai_cost_month_usd: number; ai_budget_usd: number };
+
 export type Txn = {
   id: number;
   date: string;
@@ -58,6 +60,7 @@ export type UploadItem = {
 };
 
 export type SettingsData = {
+  finance_enabled: boolean;
   whatsapp_number: string | null;
   quiet_start: string;
   quiet_end: string;
