@@ -25,7 +25,7 @@ dashboard (Next.js :8510) ◄── REST/JSON ── api
 | `redis` | `redis:7-alpine` | none | AOF on |
 | `api` | `backend/` | `${BIND_ADDR}:8511` | runs `alembic upgrade head` on start |
 | `worker` | `backend/` | none | `arq app.jobs.worker.WorkerSettings` |
-| `scraper` | `scraper/` | none | internal only, called by worker |
+| `scraper` | `scraper/` | none | internal only, called by worker; finance only (`COMPOSE_PROFILES=finance`) |
 | `dashboard` | `dashboard/` | `${BIND_ADDR}:8510` | Next.js standalone |
 
 `BIND_ADDR` is the server's Tailscale IP, so nothing is reachable from the LAN/Internet except over Tailscale.
