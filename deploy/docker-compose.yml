@@ -4,6 +4,7 @@ name: family-hub
 x-backend-env: &backend-env
   APP_ENV: ${APP_ENV:-prod}
   TIMEZONE: Asia/Jerusalem
+  FINANCE_ENABLED: ${FINANCE_ENABLED:-false}
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-familyhub}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-familyhub}
   REDIS_URL: redis://redis:6379/0
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -81,7 +82,8 @@ services:
   scraper:
     build: ../scraper
     restart: unless-stopped
-    # internal only — no published ports
+    # internal only — no published ports. Finance only: starts with COMPOSE_PROFILES=finance.
+    profiles: ["finance"]
 
   dashboard:
     build: ../dashboard
