@@ -1,11 +1,12 @@
 import { ChevronLeft, ChevronRight, Lightbulb, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { HBars, TrendBars } from "@/components/Charts";
 import { AnomalyInbox } from "@/components/finance/AnomalyInbox";
 import { TransactionsTable } from "@/components/finance/TransactionsTable";
 import { dateTime, ils, monthLabel, shortDate } from "@/lib/format";
 import { apiGet } from "@/lib/server";
-import type { AnomalyItem, Category, InsightItem, Summary, Txn } from "@/lib/types";
+import type { AnomalyItem, Category, InsightItem, Overview, Summary, Txn } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ const SYNC_STATUS: Record<string, string> = {
 };
 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  if (!(await apiGet<Overview>("/api/overview")).finance_enabled) notFound();
   const { month: requested } = await searchParams;
   const month = /^\d{4}-\d{2}$/.test(requested ?? "") ? requested : undefined;
   const qs = month ? `?month=${month}` : "";

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { getHealth } from "@/lib/api";
 import { ils } from "@/lib/format";
-import { NAV } from "@/lib/nav";
+import { visibleNav } from "@/lib/nav";
 import { apiGet } from "@/lib/server";
-import type { Summary } from "@/lib/types";
+import type { Overview, Summary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +17,13 @@ function greeting(): string {
 }
 
 export default async function HomePage() {
-  const [health, summary, auth] = await Promise.all([
+  const [health, overview, auth] = await Promise.all([
     getHealth(),
-    apiGet<Summary>("/api/finance/summary"),
+    apiGet<Overview>("/api/overview"),
     apiGet<{ user: { display_name: string } | null }>("/api/auth/state"),
   ]);
-  const diff = summary.avg_12m_agorot ? Math.round((summary.total_agorot / summary.avg_12m_agorot - 1) * 100) : null;
+  const summary = overview.finance_enabled ? await apiGet<Summary>("/api/finance/summary") : null;
+  const diff = summary?.avg_12m_agorot ? Math.round((summary.total_agorot / summary.avg_12m_agorot - 1) * 100) : null;
   const today = new Intl.DateTimeFormat("he-IL", {
     weekday: "long",
     day: "numeric",
@@ -41,31 +42,37 @@ export default async function HomePage() {
         <StatusPill ok={health?.status === "ok"} />
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi
-          title="הוצאות החודש"
-          value={ils(summary.total_agorot)}
-          hint={diff === null ? "אין עדיין ממוצע" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}% מהממוצע החודשי`}
-          href="/finance"
-        />
-        <Kpi
-          title="חיובים לבדיקה"
-          value={String(summary.open_anomalies)}
-          hint={summary.open_anomalies ? "מחכים להחלטה שלך" : "הכול נראה תקין"}
-          href="/finance"
-        />
+      <section className={`grid gap-4 sm:grid-cols-2 ${summary ? "lg:grid-cols-4" : ""}`}>
+        {summary && (
+          <>
+            <Kpi
+              title="הוצאות החודש"
+              value={ils(summary.total_agorot)}
+              hint={diff === null ? "אין עדיין ממוצע" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}% מהממוצע החודשי`}
+              href="/finance"
+            />
+            <Kpi
+              title="חיובים לבדיקה"
+              value={String(summary.open_anomalies)}
+              hint={summary.open_anomalies ? "מחכים להחלטה שלך" : "הכול נראה תקין"}
+              href="/finance"
+            />
+          </>
+        )}
         <Kpi title="תזכורות שממתינות לאישור" value="—" hint="יתחבר בשלב 2" />
         <Kpi
           title="עלות AI החודש"
-          value={`$${summary.ai_cost_month_usd.toFixed(2)}`}
-          hint={`תקציב: $${summary.ai_budget_usd}`}
+          value={`$${overview.ai_cost_month_usd.toFixed(2)}`}
+          hint={`תקציב: $${overview.ai_budget_usd}`}
         />
       </section>
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">תחומים</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {NAV.filter((n) => n.href !== "/").map(({ href, label, icon: Icon, phase }) => (
+          {visibleNav(overview.finance_enabled)
+            .filter((n) => n.href !== "/")
+            .map(({ href, label, icon: Icon, phase }) => (
             <Link
               key={href}
               href={href}
